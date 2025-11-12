@@ -1,0 +1,82 @@
+services:
+  # MySQL Database
+  db:
+    image: mysql:8.0
+    container_name: todo-app-db
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: todo_app
+      MYSQL_USER: todo_user
+      MYSQL_PASSWORD: todo_pass
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - todo-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Laravel Backend
+  backend:
+    image: php:8.2-cli
+    container_name: todo-app-backend
+    working_dir: /var/www/html
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/var/www/html
+      - backend_vendor:/var/www/html/vendor
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: todo_app
+      DB_USERNAME: todo_user
+      DB_PASSWORD: todo_pass
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: base64:placeholder_will_be_generated
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - todo-network
+    command: >
+      sh -c "apt-get update && apt-get install -y git curl zip unzip libpng-dev libonig-dev libxml2-dev &&
+             docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd &&
+             curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer &&
+             composer install --no-interaction &&
+             php artisan key:generate --force &&
+             php artisan migrate --force &&
+             php artisan serve --host=0.0.0.0 --port=8000"
+
+  # Vue 3 Frontend
+  frontend:
+    image: node:20-alpine
+    container_name: todo-app-frontend
+    working_dir: /app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    environment:
+      VITE_API_URL: http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - todo-network
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+
+networks:
+  todo-network:
+    driver: bridge
+
+volumes:
+  db_data:
+  backend_vendor:
+  frontend_node_modules:

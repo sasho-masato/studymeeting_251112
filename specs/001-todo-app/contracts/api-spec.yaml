@@ -1,0 +1,475 @@
+openapi: 3.0.3
+info:
+  title: Todo アプリケーション API
+  description: |
+    シンプルな Todo アプリケーションの RESTful API 仕様。
+    認証には Laravel Sanctum (SPA Authentication) を使用。
+  version: 1.0.0
+  contact:
+    name: API サポート
+    email: support@example.com
+
+servers:
+  - url: http://localhost:8000/api
+    description: ローカル開発環境
+  - url: https://api.todo-app.example.com/api
+    description: 本番環境 (将来)
+
+security:
+  - sanctum: []
+
+tags:
+  - name: todos
+    description: Todo 管理操作
+
+paths:
+  /todos:
+    get:
+      tags:
+        - todos
+      summary: Todo 一覧を取得
+      description: |
+        すべての Todo を取得します。
+        クエリパラメータで完了/未完了のフィルタリングが可能です。
+      operationId: getTodos
+      parameters:
+        - name: filter
+          in: query
+          description: フィルタ条件 (completed: 完了のみ, incomplete: 未完了のみ)
+          required: false
+          schema:
+            type: string
+            enum:
+              - completed
+              - incomplete
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Todo'
+              examples:
+                success:
+                  summary: 成功レスポンス
+                  value:
+                    data:
+                      - id: 1
+                        title: 牛乳を買う
+                        memo: スーパーで低脂肪牛乳を購入
+                        completed: false
+                        createdAt: '2025-11-11T10:00:00Z'
+                        updatedAt: '2025-11-11T10:00:00Z'
+                      - id: 2
+                        title: 会議資料を作成
+                        memo: null
+                        completed: false
+                        createdAt: '2025-11-11T11:00:00Z'
+                        updatedAt: '2025-11-11T11:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - todos
+      summary: 新しい Todo を作成
+      description: |
+        新しい Todo を作成します。
+        title は必須、memo は任意です。
+      operationId: createTodo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTodoRequest'
+            examples:
+              withMemo:
+                summary: メモ付き Todo
+                value:
+                  title: ジムに行く
+                  memo: 月曜・水曜・金曜
+              withoutMemo:
+                summary: メモなし Todo
+                value:
+                  title: 本を読む
+      responses:
+        '201':
+          description: 作成成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Todo'
+                  message:
+                    type: string
+                    example: Todo を作成しました
+              examples:
+                success:
+                  summary: 作成成功レスポンス
+                  value:
+                    data:
+                      id: 3
+                      title: ジムに行く
+                      memo: 月曜・水曜・金曜
+                      completed: false
+                      createdAt: '2025-11-11T12:00:00Z'
+                      updatedAt: '2025-11-11T12:00:00Z'
+                    message: Todo を作成しました
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /todos/{id}:
+    get:
+      tags:
+        - todos
+      summary: 指定した Todo を取得
+      description: |
+        ID で指定した Todo の詳細を取得します。
+      operationId: getTodoById
+      parameters:
+        - $ref: '#/components/parameters/TodoId'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Todo'
+              examples:
+                success:
+                  summary: 成功レスポンス
+                  value:
+                    data:
+                      id: 1
+                      title: 牛乳を買う
+                      memo: スーパーで低脂肪牛乳を購入
+                      completed: false
+                      createdAt: '2025-11-11T10:00:00Z'
+                      updatedAt: '2025-11-11T10:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    patch:
+      tags:
+        - todos
+      summary: Todo を更新
+      description: |
+        指定した Todo を更新します。
+        title, memo, completed を部分的に更新可能です。
+      operationId: updateTodo
+      parameters:
+        - $ref: '#/components/parameters/TodoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTodoRequest'
+            examples:
+              toggleCompleted:
+                summary: 完了状態を切り替え
+                value:
+                  completed: true
+              updateTitle:
+                summary: タイトルを更新
+                value:
+                  title: 牛乳とパンを買う
+              updateAll:
+                summary: すべてのフィールドを更新
+                value:
+                  title: 牛乳とパンを買う
+                  memo: スーパーで低脂肪牛乳と全粒粉パンを購入
+                  completed: true
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Todo'
+                  message:
+                    type: string
+                    example: Todo を更新しました
+              examples:
+                success:
+                  summary: 更新成功レスポンス
+                  value:
+                    data:
+                      id: 1
+                      title: 牛乳とパンを買う
+                      memo: スーパーで低脂肪牛乳と全粒粉パンを購入
+                      completed: true
+                      createdAt: '2025-11-11T10:00:00Z'
+                      updatedAt: '2025-11-11T13:00:00Z'
+                    message: Todo を更新しました
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - todos
+      summary: Todo を削除
+      description: |
+        指定した Todo を削除します。
+        物理削除のため、復元はできません。
+      operationId: deleteTodo
+      parameters:
+        - $ref: '#/components/parameters/TodoId'
+      responses:
+        '200':
+          description: 削除成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Todo を削除しました
+              examples:
+                success:
+                  summary: 削除成功レスポンス
+                  value:
+                    message: Todo を削除しました
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    sanctum:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+      description: Laravel Sanctum の SPA 認証 (Cookie ベース)
+
+  parameters:
+    TodoId:
+      name: id
+      in: path
+      description: Todo の ID
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+      example: 1
+
+  schemas:
+    Todo:
+      type: object
+      description: Todo アイテム
+      required:
+        - id
+        - title
+        - completed
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 一意識別子
+          example: 1
+        title:
+          type: string
+          maxLength: 100
+          description: Todo のタイトル
+          example: 牛乳を買う
+        memo:
+          type: string
+          nullable: true
+          description: Todo のメモ (任意)
+          example: スーパーで低脂肪牛乳を購入
+        completed:
+          type: boolean
+          description: 完了状態 (true: 完了, false: 未完了)
+          example: false
+        createdAt:
+          type: string
+          format: date-time
+          description: 作成日時 (ISO 8601 形式)
+          example: '2025-11-11T10:00:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          description: 更新日時 (ISO 8601 形式)
+          example: '2025-11-11T10:00:00Z'
+
+    CreateTodoRequest:
+      type: object
+      description: Todo 作成リクエスト
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          maxLength: 100
+          description: Todo のタイトル (必須)
+          example: ジムに行く
+        memo:
+          type: string
+          nullable: true
+          description: Todo のメモ (任意)
+          example: 月曜・水曜・金曜
+
+    UpdateTodoRequest:
+      type: object
+      description: Todo 更新リクエスト (部分更新可能)
+      properties:
+        title:
+          type: string
+          maxLength: 100
+          description: Todo のタイトル (任意)
+          example: 牛乳とパンを買う
+        memo:
+          type: string
+          nullable: true
+          description: Todo のメモ (任意)
+          example: スーパーで低脂肪牛乳と全粒粉パンを購入
+        completed:
+          type: boolean
+          description: 完了状態 (任意)
+          example: true
+
+    ErrorResponse:
+      type: object
+      description: エラーレスポンス
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: エラーメッセージ
+          example: エラーが発生しました
+
+    ValidationErrorResponse:
+      type: object
+      description: バリデーションエラーレスポンス
+      required:
+        - message
+        - errors
+      properties:
+        message:
+          type: string
+          description: エラーメッセージ
+          example: 入力内容に誤りがあります
+        errors:
+          type: object
+          description: フィールド別のバリデーションエラー
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            title:
+              - タイトルは必須です
+              - タイトルは100文字以内で入力してください
+
+  responses:
+    BadRequest:
+      description: リクエストが不正
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            badRequest:
+              summary: 不正なリクエスト
+              value:
+                message: リクエストの形式が正しくありません
+
+    Unauthorized:
+      description: 認証エラー
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            unauthorized:
+              summary: 認証失敗
+              value:
+                message: 認証が必要です
+
+    NotFound:
+      description: リソースが見つからない
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            notFound:
+              summary: Todo が見つからない
+              value:
+                message: 指定された Todo が見つかりません
+
+    ValidationError:
+      description: バリデーションエラー
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+          examples:
+            titleRequired:
+              summary: タイトル必須エラー
+              value:
+                message: 入力内容に誤りがあります
+                errors:
+                  title:
+                    - タイトルは必須です
+            titleTooLong:
+              summary: タイトル文字数超過エラー
+              value:
+                message: 入力内容に誤りがあります
+                errors:
+                  title:
+                    - タイトルは100文字以内で入力してください
+
+    InternalServerError:
+      description: サーバーエラー
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            serverError:
+              summary: サーバーエラー
+              value:
+                message: サーバーエラーが発生しました。しばらくしてから再度お試しください

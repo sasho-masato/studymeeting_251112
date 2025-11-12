@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { onMounted } from 'vue';
+import { useTodos } from './composables/useTodos';
+import TodoForm from './components/TodoForm.vue';
+import TodoList from './components/TodoList.vue';
+import FilterButtons from './components/FilterButtons.vue';
+import ErrorMessage from './components/ErrorMessage.vue';
+
+// Access todo store via composable
+const { error, fetchTodos, clearError } = useTodos();
+
+// Fetch todos on component mount
+onMounted(() => {
+  fetchTodos();
+});
+</script>
+
+<template>
+  <div class="min-h-screen bg-gray-100 py-8 px-4">
+    <div class="max-w-3xl mx-auto">
+      <!-- Header -->
+      <header class="mb-8 text-center">
+        <h1 class="text-4xl font-bold text-gray-800 mb-2">Todo アプリ</h1>
+        <p class="text-gray-600">シンプルなタスク管理アプリケーション</p>
+      </header>
+
+      <!-- Error Display -->
+      <ErrorMessage v-if="error" :message="error" @close="clearError" />
+
+      <!-- Todo Form -->
+      <TodoForm />
+
+      <!-- Filter Buttons -->
+      <FilterButtons />
+
+      <!-- Todo List -->
+      <TodoList />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* Additional custom styles can be added here */
+</style>

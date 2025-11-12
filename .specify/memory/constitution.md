@@ -1,50 +1,137 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Study Meeting プロジェクト憲章
 
-## Core Principles
+<!--
+同期影響レポート:
+- バージョン: 0.0.0 → 1.0.0 (初期憲章作成)
+- 変更された原則: なし (初期バージョン)
+- 追加セクション: すべてのコア原則、開発ワークフロー、技術スタック、ガバナンス
+- 削除セクション: なし
+- テンプレート状況:
+  ✅ plan-template.md: レビュー済み - Constitution Check セクションと整合
+  ✅ spec-template.md: レビュー済み - 要件セクションと整合
+  ✅ tasks-template.md: レビュー済み - テスト規律とタスク分類と整合
+- フォローアップTODO: なし
+-->
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+## コア原則
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### I. コード品質と一貫性（必須・例外なし）
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+**ルール:**
+- Lint と Prettier の設定および適用が必須
+- すべてのコードはコミット前に Lint チェックを通過する必要あり
+- コードフォーマットは Prettier により自動化する必要あり
+- 明示的に文書化されない限り、フォーマット基準に例外なし
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+**根拠:** 一貫したコードスタイルは認知負荷を減らし、不毛な議論を防ぎ、保守性を確保します。自動化された適用により、人為的エラーや議論を排除します。
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### II. セキュリティファースト
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**ルール:**
+- セキュリティ要件は OWASP ASVS（Application Security Verification Standard）を参照する必要あり
+- すべてのユーザー入力は検証およびサニタイズする必要あり
+- 認証・認可は最低でも OWASP ASVS Level 2 に従う必要あり
+- 機密データは保存時および転送時に暗号化する必要あり
+- 機能追加の前にセキュリティ脆弱性を対処する必要あり
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+**根拠:** セキュリティは基盤です。OWASP ASVS は包括的な業界標準フレームワークを提供し、一般的な脆弱性を防ぎ、測定可能なセキュリティ要件を確立します。
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+### III. API仕様の規律
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**ルール:**
+- API変更は次の順序に従う必要あり: 仕様レビュー → 設計 → 実装
+- API契約は実装開始前に文書化する必要あり
+- 破壊的変更はバージョン管理され、伝達される必要あり
+- API変更時には仕様書を更新する必要あり
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+**根拠:** API変更は複数のシステムやコンシューマに影響します。仕様ファーストのアプローチは手戻りを防ぎ、フロントエンドとバックエンド間の整合性と契約の安定性を維持します。
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+### IV. コメントによるドキュメント化
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**ルール:**
+- 関数とメソッドには目的と動作を説明するコメントが必要
+- 複雑なロジックはインラインコメントで説明する必要あり
+- パブリック API には JSDoc/PHPDoc コメントでパラメータと戻り値の型を記載する必要あり
+- エッジケースや注意点はコード内に文書化する必要あり
+
+**根拠:** 単独開発者として、未来の自分にコンテキストが必要です。コメントは自分自身との非同期コミュニケーションとして機能し、コードの再理解に費やす時間を削減します。
+
+### V. 必要に応じたテスト
+
+**ルール:**
+- テストは機能要件に明示的に指定されない限り任意
+- テストが必要な場合、実装前に書く必要あり（TDDアプローチ）
+- 重要なビジネスロジックにはユニットテストを書くべき（SHOULD）
+- 指定された場合、APIエンドポイントには統合テストを書くべき（SHOULD）
+
+**根拠:** 単独開発ではテスト規律に柔軟性があります。テストは複雑なロジックや重要なパスには価値がありますが、シンプルな機能にはオーバーヘッドになる可能性があります。仕様でテスト判断を明示的にします。
+
+## 技術スタック
+
+**フロントエンド:**
+- 言語: TypeScript（strict モード有効）
+- フレームワーク: Vue 3（Composition API 推奨）
+- ビルド: Vite
+- 状態管理: Pinia（必要に応じて）
+
+**バックエンド:**
+- フレームワーク: Laravel（最新 LTS）
+- 言語: PHP 8.1+
+- データベース: MySQL/PostgreSQL（プロジェクトごとに指定）
+
+**コード品質:**
+- TypeScript: ESLint + Prettier
+- PHP: PHP CS Fixer + Laravel Pint
+- Git フック: Husky（フロントエンド）/ git pre-commit フック（バックエンド）
+
+## 開発ワークフロー
+
+### コードレビューポリシー
+- コードレビューは不要（単独開発者）
+- コミット前に git diff による自己レビューを行うべき（SHOULD）
+- AI支援レビュー（Claude など）はセカンドオピニオンとして使用可能
+
+### 開発プロセス
+1. **仕様フェーズ**: spec.md に要件を文書化
+2. **計画フェーズ**: plan.md に実装計画を作成
+3. **API設計フェーズ**（該当する場合）: 実装前に契約を文書化
+4. **実装フェーズ**: 上記の原則に従ってコーディング
+5. **検証フェーズ**: spec.md の受け入れ基準に対して検証
+
+### コミット基準
+- コミットは Conventional Commits 形式に従うべき（SHOULD）
+- コミットメッセージは説明的である必要あり（MUST）
+- コミットは原子的であるべき（1つの論理的変更per コミット）（SHOULD）
+
+### ブランチ戦略
+- 機能ブランチ: `feature/###-feature-name`
+- 該当する場合、ブランチ名にチケット/イシュー番号を含める必要あり
+- main ブランチは常にデプロイ可能である必要あり
+
+## ガバナンス
+
+### 改正プロセス
+1. 憲章変更の必要性を特定
+2. 根拠と影響を文書化
+3. バージョンバンプとともに constitution.md を更新
+4. 影響を受けるテンプレート（plan、spec、tasks）をレビュー
+5. 依存ドキュメントを更新
+
+### バージョンセマンティクス
+- **MAJOR**: 原則への破壊的変更、要件の削除
+- **MINOR**: 新しい原則の追加、ガイダンスの拡張
+- **PATCH**: 明確化、文言改善、誤字修正
+
+### コンプライアンス検証
+- 各機能仕様はこの憲章を参照する必要あり
+- 実装計画には「Constitution Check」セクションを含める必要あり
+- 違反は plan.md の Complexity Tracking セクションで正当化する必要あり
+
+### シンプルさの優先
+原則がシンプルさやプラグマティズムと矛盾する場合:
+- plan.md の Complexity Tracking セクションで矛盾を文書化
+- よりシンプルなアプローチが不十分な理由を正当化
+- 明示的に承認（単独開発の場合は自己承認可能）
+- 将来の参照のために決定を記録
+
+**バージョン**: 1.0.0 | **制定日**: 2025-11-11 | **最終改正日**: 2025-11-11
